@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project.name }} 无状态分析报告</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-green: #22c55e;
+            --accent-yellow: #eab308;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --border-color: #475569;
+            --code-bg: #0f172a;
+            --code-keyword: #c678dd;
+            --code-type: #e5c07b;
+            --code-variable: #e06c75;
+            --code-function: #61afef;
+            --code-string: #98c379;
+            --code-comment: #5c6370;
+            --row-hover-bg: rgba(255,255,255,0.02);
+            --card-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            --sb-thumb: #3a4152;
+            --sb-thumb-hover: #4a5266;
+            --sb-track: #0f172a;
+        }
+
+        /* Light theme: triggered by the html[data-theme="light"] selector (see the script at the end).
+           Inside the app the host page injects the current theme; when opened standalone or
+           downloaded, the report follows the OS preference and can be toggled via the top-right button. */
+        html[data-theme="light"] {
+            color-scheme: light;
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --bg-card: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent-green: #16a34a;
+            --accent-yellow: #ca8a04;
+            --accent-red: #dc2626;
+            --accent-blue: #2563eb;
+            --accent-purple: #9333ea;
+            --border-color: #e2e8f0;
+            --code-bg: #ffffff;
+            --code-keyword: #a626a4;
+            --code-type: #986801;
+            --code-variable: #e45649;
+            --code-function: #4078f2;
+            --code-string: #50a14f;
+            --code-comment: #a0a1a7;
+            --row-hover-bg: rgba(15,23,42,0.03);
+            --card-shadow: 0 10px 40px rgba(15,23,42,0.12);
+            --sb-thumb: #94a3b8;
+            --sb-thumb-hover: #64748b;
+            --sb-track: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header .subtitle { color: var(--text-secondary); font-size: 1.1rem; }
+
+        header .meta {
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-badge {
+            background: var(--bg-secondary);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .score-overview {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .score-card {
+            flex: 1 1 0;
+            min-width: 0;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .score-card:hover { transform: translateY(-4px); box-shadow: var(--card-shadow); }
+
+        .score-card .label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .score-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+            white-space: nowrap;
+        }
+
+        .score-card .description {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            flex: 1;
+        }
+
+        .score-excellent { color: var(--accent-green); }
+        .score-good { color: var(--accent-blue); }
+        .score-warning { color: var(--accent-yellow); }
+        .score-danger { color: var(--accent-red); }
+
+        .section {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-title .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .icon-green { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); }
+        .icon-yellow { background: rgba(234, 179, 8, 0.2); color: var(--accent-yellow); }
+        .icon-red { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .icon-blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+        .icon-purple { background: rgba(168, 85, 247, 0.2); color: var(--accent-purple); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+
+        th, td {
+            padding: 0.875rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tr:hover td { background: var(--row-hover-bg); }
+
+        td {
+            font-size: 0.85rem;
+            overflow-wrap: anywhere;
+            word-break: break-all;
+        }
+
+        td code, th code {
+            word-break: break-all;
+            white-space: normal;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
+        .badge-warning { background: rgba(234, 179, 8, 0.15); color: var(--accent-yellow); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+
+        .finding-card .tag-badge {
+            display: inline-block;
+            margin-left: 0.35rem;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .tag-badge.kind { background: rgba(59, 130, 246, 0.12); color: var(--accent-blue); }
+        .tag-badge.verdict-keep { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
+        .tag-badge.verdict-externalize { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .tag-badge.verdict-downscope { background: rgba(234, 179, 8, 0.15); color: var(--accent-yellow); }
+        .tag-badge.verdict-remove { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .tag-badge.verdict-rebuild { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); }
+        .tag-badge.risk-low { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
+        .tag-badge.risk-medium { background: rgba(234, 179, 8, 0.15); color: var(--accent-yellow); }
+        .tag-badge.risk-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+
+        .code-block {
+            background: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+            line-height: 1.5;
+            margin: 0.5rem 0;
+        }
+
+        .code-block .keyword { color: var(--code-keyword); }
+        .code-block .type { color: var(--code-type); }
+        .code-block .variable { color: var(--code-variable); }
+        .code-block .function { color: var(--code-function); }
+        .code-block .string { color: var(--code-string); }
+        .code-block .comment { color: var(--code-comment); font-style: italic; }
+
+        .finding-card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .finding-card.warning { border-left-color: var(--accent-yellow); }
+        .finding-card.danger { border-left-color: var(--accent-red); }
+        .finding-card.success { border-left-color: var(--accent-green); }
+
+        .finding-no {
+            display: inline-block;
+            min-width: 2rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .finding-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .finding-location { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+        .finding-description { font-size: 0.9rem; color: var(--text-secondary); }
+
+        .recommendation {
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .recommendation strong { color: var(--accent-blue); }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 2rem;
+        }
+
+        .flow-node {
+            background: var(--bg-card);
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .flow-arrow { color: var(--text-secondary); font-size: 1.2rem; }
+        .progress-bar {
+            width: 100%; height: 8px; background: var(--bg-primary); border-radius: 4px; overflow: hidden; margin-top: auto;
+        }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .summary-item { display: flex; align-items: flex-start; gap: 1rem; }
+        .summary-icon {
+            width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+        .summary-content h4 { font-size: 1rem; margin-bottom: 0.25rem; }
+        .summary-content p { font-size: 0.85rem; color: var(--text-secondary); }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            header h1 { font-size: 1.75rem; }
+            .score-overview { flex-wrap: wrap; }
+            .score-card { flex: 1 1 calc(50% - 0.5rem); min-width: 140px; }
+        }
+
+        @media (max-width: 480px) {
+            .score-card { flex: 1 1 100%; }
+        }
+
+        /* 主题切换按钮：页面右上角固定，方形小图标 */
+        #report-theme-toggle {
+            position: fixed;
+            top: 0.75rem;
+            right: 0.75rem;
+            z-index: 999;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.85;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        #report-theme-toggle:hover { opacity: 1; transform: scale(1.05); }
+        #report-theme-toggle svg { display: block; }
+
+        /* 滚动条跟随报告主题 */
+        html { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) var(--sb-track); }
+        ::-webkit-scrollbar { width: 10px; height: 10px; background: var(--sb-track); }
+        ::-webkit-scrollbar-track { background: var(--sb-track); }
+        ::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 5px; border: 2px solid var(--sb-track); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
+        ::-webkit-scrollbar-corner { background: var(--sb-track); }
+    </style>
+    <script>
+        // 主题解析：应用内 iframe 由宿主注入当前主题（data-theme + data-theme-host）；
+        // 独立打开/下载时跟随系统偏好。右上角方形按钮可随时手动切换（localStorage 记住）。
+        (function () {
+            var KEY = "srf.report.theme";
+            var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+            var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+            var root = document.documentElement;
+            function setTheme(t) {
+                root.setAttribute("data-theme", t === "light" ? "light" : "dark");
+            }
+            function hostControlled() {
+                return root.getAttribute("data-theme-host") === "1";
+            }
+            function resolve() {
+                // 宿主脚本在本脚本之后执行并设置标记，故此处只做兜底解析。
+                if (hostControlled()) return;
+                var saved = null;
+                try { saved = localStorage.getItem(KEY); } catch (e) {}
+                if (saved === "light" || saved === "dark") { setTheme(saved); return; }
+                var sys = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+                setTheme(sys && sys.matches ? "light" : "dark");
+                if (sys && sys.addEventListener) {
+                    sys.addEventListener("change", function (e) {
+                        if (hostControlled()) return;
+                        setTheme(e.matches ? "light" : "dark");
+                    });
+                }
+            }
+            function makeToggle() {
+                var btn = document.createElement("button");
+                btn.id = "report-theme-toggle";
+                btn.type = "button";
+                btn.setAttribute("aria-label", "切换浅色/暗色");
+                btn.title = "切换浅色/暗色";
+                var render = function () {
+                    // 亮色时显示月亮（点击切暗色），暗色时显示太阳（点击切亮色）。
+                    btn.innerHTML =
+                        root.getAttribute("data-theme") === "light" ? MOON : SUN;
+                };
+                btn.addEventListener("click", function () {
+                    var next =
+                        root.getAttribute("data-theme") === "light" ? "dark" : "light";
+                    setTheme(next);
+                    render();
+                    try { localStorage.setItem(KEY, next); } catch (e) {}
+                });
+                render();
+                document.body.appendChild(btn);
+            }
+            resolve();
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", makeToggle);
+            } else {
+                makeToggle();
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 {{ project.name }} 无状态分析报告</h1>
+            <p class="subtitle">{{ project.full_name }} - Stateless Architecture Analysis</p>
+            <div class="meta">
+                <span class="meta-badge">📁 {{ project.path }}</span>
+                <span class="meta-badge">🔀 Branch: {{ project.branch }}</span>
+                <span class="meta-badge">📅 {{ project.date }}</span>
+                <span class="meta-badge">{{ project.language_icon }} {{ project.language }}</span>
+            </div>
+        </header>
+
+        <div class="score-overview">
+            <!-- 6 张评分卡由 items[] 统计计算得出（见 SKILL 的 Scoring Guidance）：
+                 1 整体无状态 / 2 处理器无状态(handler) / 3 全局状态(global_state,io)
+                 4 后台任务状态(background) / 5 重启可恢复 / 6 水平扩展
+                 分数 = 达标占比（verdict==keep 数 ÷ 总数；externalize/downscope/remove/rebuild 视为未达标），不做风险/置信度加权；
+                 value 必须为 0-100 的单一整数；55 ≤ 原始分 ≤ 95 直接取原始分，
+                 原始分 < 55 或 > 95 时由 LLM 依 items 评估给出合理的显示分
+                 （< 55 取值 0-54 可进入红色档；> 95 除确有十足把握外不得给 100）；
+                 description 用一句人话说明，禁止出现 N/coverage/Σ/verdict∈ 等公式细节，
+                 且必须与 value 一致；样本过少时末尾加"（样本少，仅供参考）"。 -->
+            {% for score in scores %}
+            <div class="score-card">
+                <div class="label">{{ score.label }}</div>
+                <div class="value {{ score.css_class }}">{{ score.value }}<span style="font-size:1.2rem">{{ score.suffix }}</span></div>
+                <div class="description">{{ score.description }}</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ score.value }}%; background: {{ score.progress_color }};"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-green">✅</span>
+                执行摘要
+            </h2>
+            <div class="summary-grid">
+                {% for item in executive_summary %}
+                <div class="summary-item">
+                    <div class="summary-icon {{ item.icon_css_class }}">{{ item.icon }}</div>
+                    <div class="summary-content">
+                        <h4>{{ item.title }}</h4>
+                        <p>{{ item.description }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-blue">📊</span>
+                全局状态分析
+            </h2>
+            <table aria-label="全局状态分析表">
+                <thead>
+                    <tr>
+                        <th>变量名</th>
+                        <th>位置</th>
+                        <th>类型</th>
+                        <th>访问模式</th>
+                        <th>重启/多实例影响</th>
+                        <th style="white-space: nowrap;">风险等级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for var in global_state.vars %}
+                    <tr>
+                        <td>{{ var.name }}</td>
+                        <td style="white-space: nowrap;">{{ var.location }}</td>
+                        <td style="white-space: nowrap;">{{ var.type }}</td>
+                        <td>{{ var.access_pattern }}</td>
+                        <td>{{ var.concurrency_safe }}</td>
+                        <td><span class="badge {{ var.risk_badge_class }}">{% if var.risk_badge_class == 'badge-danger' %}高{% elif var.risk_badge_class == 'badge-warning' %}中{% elif var.risk_badge_class == 'badge-success' %}低{% else %}{{ var.risk_badge }}{% endif %}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% for finding in global_state.findings %}
+            <div class="finding-card {{ finding.severity }}" style="margin-top: 1.5rem;">
+                <div class="finding-title">{{ finding.title }}</div>
+                <div class="finding-location">{{ finding.location }}</div>
+                {% if finding.code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">当前代码:</div>
+                <div class="code-block">{{ finding.code }}</div>
+                {% endif %}
+                {% if finding.fixed_code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-green);">修复后代码:</div>
+                <div class="code-block">{{ finding.fixed_code }}</div>
+                {% endif %}
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-green">🌐</span>
+                请求处理器无状态分析
+            </h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                {{ http_handlers.description }}
+            </p>
+            <table aria-label="请求处理器无状态分析表">
+                <thead>
+                    <tr>
+                        <th>处理器函数</th>
+                        <th>文件</th>
+                        <th>依赖来源</th>
+                        <th>写操作</th>
+                        <th style="white-space: nowrap;">无状态判定</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in http_handlers.handlers %}
+                    <tr>
+                        <td>{{ h.name }}</td>
+                        <td>{{ h.file }}</td>
+                        <td>{{ h.dependency_source }}</td>
+                        <td>{{ h.write_ops }}</td>
+                        <td style="white-space: nowrap;"><span class="badge {{ h.verdict_class }}">{{ h.verdict_badge }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-purple">🗄️</span>
+                外部存储依赖分析
+            </h2>
+
+            {% for finding in storage.findings %}
+            <div class="finding-card {{ finding.severity }}">
+                <div class="finding-title">{{ finding.title }}</div>
+                <div class="finding-location">{{ finding.location }}</div>
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">当前代码:</div>
+                <div class="code-block">{{ finding.code }}</div>
+                {% endif %}
+                {% if finding.fixed_code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-green);">修复后代码:</div>
+                <div class="code-block">{{ finding.fixed_code }}</div>
+                {% endif %}
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <table style="margin-top: 1rem;" aria-label="外部存储集合与表读写分析表">
+                <thead>
+                    <tr>
+                        <th>集合/表名称</th>
+                        <th>存储内容</th>
+                        <th>读写模式</th>
+                        <th>重启可恢复</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in storage.collections %}
+                    <tr>
+                        <td>{{ c.name }}</td>
+                        <td>{{ c.content }}</td>
+                        <td>{{ c.access_pattern }}</td>
+                        <td style="white-space: nowrap;"><span class="badge {{ c.safety_class }}">{{ c.safety }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-yellow">⚡</span>
+                后台任务状态分析
+            </h2>
+
+            {% for finding in concurrency.findings %}
+            <div class="finding-card {{ finding.severity }}" style="margin-top: 1rem;">
+                <div class="finding-title">{{ finding.title }}</div>
+                <div class="finding-location">{{ finding.location }}</div>
+                {% if finding.code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">当前代码:</div>
+                <div class="code-block">{{ finding.code }}</div>
+                {% endif %}
+                {% if finding.fixed_code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-green);">修复后代码:</div>
+                <div class="code-block">{{ finding.fixed_code }}</div>
+                {% endif %}
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-purple">🔐</span>
+                状态持久化策略分析
+            </h2>
+
+            <div class="flow-diagram">
+                {% for node in persistence.flow_nodes %}
+                <div class="flow-node">{{ node }}</div>
+                {% if not loop.last %}
+                <div class="flow-arrow">→</div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            {% for finding in persistence.findings %}
+            <div class="finding-card {{ finding.severity }}" style="margin-top: 1.5rem;">
+                <div class="finding-title">{{ finding.title }}</div>
+                <div class="finding-location">{{ finding.location }}</div>
+                {% if finding.code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">当前代码:</div>
+                <div class="code-block">{{ finding.code }}</div>
+                {% endif %}
+                {% if finding.fixed_code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-green);">修复后代码:</div>
+                <div class="code-block">{{ finding.fixed_code }}</div>
+                {% endif %}
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-red">🔎</span>
+                详细发现与建议
+            </h2>
+
+            {% for finding in detailed_findings %}
+            <div class="finding-card {{ finding.severity }}">
+                <div class="finding-title">
+                    <span class="finding-no">{{ '%04d' % loop.index }}</span>
+                    {{ finding.title }}
+                    {% if finding.risk_level %}<span class="tag-badge risk-{{ finding.risk_level }}">风险: {{ {'high':'高','medium':'中','low':'低'}.get(finding.risk_level, finding.risk_level) }}</span>{% endif %}
+                    {% if finding.kind %}<span class="tag-badge kind">{{ {'global_state':'全局状态','handler':'处理器','background':'后台任务','config':'配置','cache':'缓存','io':'IO'}.get(finding.kind, finding.kind) }}</span>{% endif %}
+                    {% if finding.verdict %}<span class="tag-badge verdict-{{ finding.verdict }}">{{ {'keep':'保留','externalize':'外置','downscope':'下沉','remove':'移除','rebuild':'重建'}.get(finding.verdict, finding.verdict) }}</span>{% endif %}
+                </div>
+                <div class="finding-location">{{ finding.location }}</div>
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-blue">📋</span>
+                无状态检查清单
+            </h2>
+            <table aria-label="无状态检查清单表">
+                <thead>
+                    <tr>
+                        <th>检查项</th>
+                        <th>标准</th>
+                        <th>状态</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in checklist %}
+                    <tr>
+                        <td>{{ item.item }}</td>
+                        <td>{{ item.standard }}</td>
+                        <td style="white-space: nowrap;"><span class="badge {{ item.status_class }}">{{ item.status_badge }}</span></td>
+                        <td>{{ item.note }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-purple">⚖️</span>
+                核心业务数据裁决分析*
+            </h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                以下核心业务数据字段在分布式/多实例部署场景下需要进行一致性裁决。这些字段承载着最关键的业务状态，一旦在实例间出现不一致，将直接影响业务正确性和系统安全。
+            </p>
+            <table aria-label="核心业务数据裁决分析表">
+                <thead>
+                    <tr>
+                        <th>业务字段</th>
+                        <th>代码位置</th>
+                        <th>业务含义</th>
+                        <th>裁决规则</th>
+                        <th>攻击面/不一致风险</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for field in twin_arbitration.fields %}
+                    <tr>
+                        <td>{{ field.name }}</td>
+                        <td>{{ field.location }}</td>
+                        <td>{{ field.business_meaning }}</td>
+                        <td>{{ field.rule }}</td>
+                        <td><span class="badge {{ field.risk_class }}">{{ field.risk }}</span></td>
+                        <td>{{ field.note }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% for finding in twin_arbitration.findings %}
+            <div class="finding-card {{ finding.severity }}" style="margin-top: 1.5rem;">
+                <div class="finding-title">{{ finding.title }}</div>
+                <div class="finding-location">{{ finding.location }}</div>
+                {% if finding.code %}
+                <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">当前代码:</div>
+                <div class="code-block">{{ finding.code }}</div>
+                {% endif %}
+                <div class="finding-description">{{ finding.description }}</div>
+                {% if finding.recommendation %}
+                <div class="recommendation">
+                    <strong>建议:</strong> {{ finding.recommendation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="icon icon-green">🎯</span>
+                总结与建议
+            </h2>
+
+            <div class="finding-card {{ summary.overall_verdict.severity }}">
+                <div class="finding-title">{{ summary.overall_verdict.title }}</div>
+                <div class="finding-description">{{ summary.overall_verdict.description }}</div>
+            </div>
+
+            <div style="margin-top: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; color: var(--accent-yellow);">📌 优先改进建议</h3>
+                <ol style="padding-left: 1.5rem; line-height: 2;">
+                    {% for rec in summary.recommendations %}
+                    <li>
+                        <strong>{{ rec.title }}</strong> — {{ rec.description }}
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+
+        <footer>
+            <p>{{ footer.note }} | {{ footer.project_ref }}</p>
+            <p style="margin-top: 0.5rem; opacity: 0.7;">⚠️ 分析结果仅供参考，建议结合人工审查进行最终判断</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.score-card, .finding-card, .section');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            cards.forEach((card) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                observer.observe(card);
+            });
+
+            setTimeout(() => {
+                // Force a reflow so CSS width transitions on progress bars play on load.
+                document.querySelectorAll('.progress-fill').forEach((bar) => {
+                    // Calling getBoundingClientRect reads layout metrics and
+                    // forces a synchronous reflow (no unused-expression here).
+                    bar.getBoundingClientRect();
+                });
+            }, 300);
+        });
+    </script>
+</body>
+</html>

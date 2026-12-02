@@ -1,0 +1,26 @@
+[Unit]
+Description=Mimic Refactorer (stateless refactoring workbench)
+Documentation=https://github.com/local/mimic-refactorer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Filled by deploy/service.sh on install (falls back to root).
+User=__SERVICE_USER__
+# Project root, node binary and user are rendered on install.
+WorkingDirectory=__APP_DIR__
+Environment=NODE_ENV=production
+Environment=PATH=__NODE_BIN_DIR__:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# HOST / PORT / AUTH_TOKEN / model credentials all live in deploy/service.env
+# (KEY=VALUE, mode 600, never committed). Edit it, then run service.sh restart.
+EnvironmentFile=__APP_DIR__/deploy/service.env
+ExecStart=__NODE_BIN__ __APP_DIR__/server/src/index.js
+Restart=on-failure
+RestartSec=3
+# Give the server time to settle before restart loops are counted.
+TimeoutStopSec=15
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

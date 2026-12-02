@@ -1,0 +1,66 @@
+# Continuous integration for pushes and pull requests.
+#
+# There are no unit tests yet (neither workspace defines a "test" script), so
+# this pipeline is a build/smoke gate: install dependencies, build the frontend
+# (vite), syntax-check every backend module (node --check), and byte-compile
+# the Python helper shipped with the stateless-analysis skill.
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-web:
+    name: Build frontend (web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        run: cd web && npm ci
+      - name: Build
+        run: cd web && npm run build
+
+  check-server:
+    name: Syntax-check backend (server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        # node-pty is a native module; provide a toolchain like the release build does.
+        run: |
+          sudo apt-get update && sudo apt-get install -y build-essential python3
+          cd server && npm ci --omit=optional
+      - name: Syntax-check all server modules
+        run: |
+          status=0
+          while IFS= read -r file; do
+            node --check "$file" || status=1
+          done < <(find server/src -name '*.js')
+          exit $status
+
+  check-python:
+    name: Byte-compile skill Python helpers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Compile all Python files under skills/
+        run: python -m compileall -q skills

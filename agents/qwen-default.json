@@ -1,0 +1,26 @@
+{
+  "tools": {
+    "approvalMode": "yolo"
+  },
+  "permissions": {
+    "allow": [
+      "Skill",
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Bash",
+      "Task",
+      "TodoWrite",
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
+  "general": {
+    "enableAutoUpdate": false
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  }
+}

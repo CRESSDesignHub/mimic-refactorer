@@ -1,0 +1,30 @@
+# Build-context filtering: avoid baking local dependencies and runtime artifacts into the image
+.git
+.gitignore
+*.log
+.dockerignore
+Dockerfile
+docker-compose.yml
+
+# Dependencies and build output (web/dist is rebuilt inside the image)
+**/node_modules
+web/dist
+web/node_modules
+server/node_modules
+
+# Runtime data directories (persisted via a named volume in compose)
+workspace
+.pipelines
+.local-config.json
+
+# Pipeline / Agent derived artifacts
+**/.stateless
+**/.claude
+**/.qwen
+**/coverage.out
+.coverage
+
+# System misc
+.DS_Store
+.vscode
+.idea

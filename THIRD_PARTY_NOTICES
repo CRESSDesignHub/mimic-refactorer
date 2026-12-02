@@ -1,0 +1,122 @@
+Third-Party Software and Licenses
+=================================
+
+This file lists the third-party software distributed with or used by
+Mimic Refactorer (拟态化改造智能体).
+
+The project's own source code is released under the MIT License (see LICENSE),
+Copyright (c) 2026 Purple Mountain Laboratories.
+
+The Agent command-line interfaces (CLIs) listed in section 1 are OPTIONAL
+runtime dependencies. They are NOT installed by the default Docker image
+(which builds with `npm ci --omit=optional`) and are NOT bundled in the
+desktop packages. You must install and use each CLI under the terms of its
+own license. In particular, @anthropic-ai/claude-code is proprietary
+software and must only be used in compliance with Anthropic's terms.
+
+Versions below reflect the package-lock.json at release time. Actual
+installed versions follow normal npm semver resolution and may differ;
+consult `npm ls` and each package's own LICENSE file for the exact version
+and terms present in your installation. The authoritative license text for
+each dependency ships inside its package (LICENSE / LICENSE.md file).
+
+----------------------------------------------------------------------
+1. Optional Agent CLIs (server/optionalDependencies, not redistributed
+   by default)
+----------------------------------------------------------------------
+
+Name                          License          Upstream
+----                          -------          --------
+@anthropic-ai/claude-code     Proprietary      https://www.npmjs.com/package/@anthropic-ai/claude-code
+  (c) Anthropic PBC. All rights reserved. Use is subject to Anthropic's
+  Commercial Terms / Legal Agreements:
+  https://code.claude.com/docs/en/legal-and-compliance
+  NOT open source. Do not redistribute unless your agreement with
+  Anthropic permits it.
+
+opencode-ai                   MIT              https://www.npmjs.com/package/opencode-ai
+  Copyright (c) 2025 opencode
+
+@moonshot-ai/kimi-code        MIT              https://www.npmjs.com/package/@moonshot-ai/kimi-code
+  Copyright (c) 2026 Moonshot AI
+
+@qwen-code/qwen-code          Apache-2.0       https://www.npmjs.com/package/@qwen-code/qwen-code
+  (package.json omits the SPDX field; the bundled LICENSE file is the
+  Apache License 2.0)
+
+Representative versions at release time (server/package-lock.json):
+@anthropic-ai/claude-code 2.1.x, opencode-ai 1.19.x,
+@moonshot-ai/kimi-code 2.1.x, @qwen-code/qwen-code 0.25.x.
+
+----------------------------------------------------------------------
+2. Server runtime dependencies (server/dependencies, MIT unless noted)
+----------------------------------------------------------------------
+
+Name            Version(s)   License
+----            ----------   -------
+adm-zip         0.5.x        MIT
+cors            2.8.x        MIT
+express         4.x          MIT
+multer          1.4.x-lts    MIT
+node-pty        1.x          MIT
+simple-git      3.x          MIT
+ws              8.x          MIT
+
+----------------------------------------------------------------------
+3. Web frontend dependencies (web/)
+----------------------------------------------------------------------
+
+All @codemirror/* packages and @lezer/highlight are MIT.
+
+Name                         Version(s)   License
+----                         ----------   -------
+@codemirror/commands         6.x          MIT
+@codemirror/lang-cpp         6.x          MIT
+@codemirror/lang-css         6.x          MIT
+@codemirror/lang-go          6.x          MIT
+@codemirror/lang-html        6.x          MIT
+@codemirror/lang-java        6.x          MIT
+@codemirror/lang-javascript  6.x          MIT
+@codemirror/lang-json        6.x          MIT
+@codemirror/lang-markdown    6.x          MIT
+@codemirror/lang-php         6.x          MIT
+@codemirror/lang-python      6.x          MIT
+@codemirror/lang-rust        6.x          MIT
+@codemirror/lang-sql         6.x          MIT
+@codemirror/lang-xml         6.x          MIT
+@codemirror/language         6.x          MIT
+@codemirror/legacy-modes     6.x          MIT
+@codemirror/search           6.x          MIT
+@codemirror/state            6.x          MIT
+@codemirror/theme-one-dark   6.x          MIT
+@codemirror/view             6.x          MIT
+@lezer/highlight            1.x          MIT
+diff                        9.x          BSD-3-Clause
+highlight.js                11.x         BSD-3-Clause
+marked                      18.x         MIT
+react                       18.x         MIT
+react-dom                   18.x         MIT
+xterm                       5.x          MIT
+xterm-addon-fit             0.8.x        MIT
+
+Build / development tooling:
+@vitejs/plugin-react        4.x          MIT
+vite                        5.x          MIT
+
+----------------------------------------------------------------------
+4. License texts
+----------------------------------------------------------------------
+
+The full text of the MIT, BSD-3-Clause and Apache-2.0 licenses is bundled
+inside each respective npm package and is also available at:
+
+  MIT:          https://opensource.org/licenses/MIT
+  BSD-3-Clause: https://opensource.org/licenses/BSD-3-Clause
+  Apache-2.0:   https://www.apache.org/licenses/LICENSE-2.0
+
+For the proprietary @anthropic-ai/claude-code, refer to
+https://code.claude.com/docs/en/legal-and-compliance.
+
+This product includes software developed by third parties; all product
+names, trademarks and registered trademarks are the property of their
+respective owners.

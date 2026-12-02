@@ -1,0 +1,28 @@
+{
+  "name": "mimic-refactorer",
+  "version": "0.1.0",
+  "description": "Mimic Refactorer - web workbench for refactoring stateful microservices into stateless heterogeneous-twin (mimic) architectures",
+  "license": "MIT",
+  "author": "guoxiaochen <guoxiaochen@pmlabs.com.cn>",
+  "keywords": [
+    "mimic",
+    "stateless",
+    "refactoring",
+    "microservices",
+    "heterogeneous-twin",
+    "cybersecurity"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true,
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix web install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:web": "npm --prefix web run dev",
+    "dev:web:host": "npm --prefix web run dev:host",
+    "build:web": "npm --prefix web run build",
+    "start:server": "npm --prefix server run start"
+  }
+}

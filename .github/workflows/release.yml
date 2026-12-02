@@ -1,0 +1,138 @@
+# Mimic Refactorer desktop release: one workflow producing artifacts for multiple platforms.
+#
+# Organization (isomorphic with the Electron project, but the packager is pkg rather than electron-builder):
+#   - The platform-agnostic frontend is built once by build-web and uploaded as an artifact;
+#   - Each platform job runs in parallel on its native runner: download the frontend -> install desktop
+#     dependencies (build/pkg, node-pty compiled per platform) -> call the cross-platform shared step
+#     build/bundle.mjs (esbuild single file + pkg to generate the binary) -> assemble the portable
+#     directory -> package/installer -> upload to release.
+#
+# Usage:
+#   First create a tag (git tag v0.1.0 && git push origin v0.1.0), then manually trigger this workflow
+#   and fill in that tag name. Artifacts are uploaded to the GitHub Release of the corresponding tag
+#   (a draft is auto-created if missing).
+#
+# If macOS is added later: add a macos runner job, use target node22-macos-x64, and package with zip/dmg.
+# If Linux needs to support older systems (glibc floor): change build-linux's runs-on to
+#   ubuntu-latest + container: ubuntu:20.04, and install build-essential/python3 inside the container,
+#   otherwise the node-pty native module compiled on Ubuntu 24.04 is only guaranteed to run on newer glibc.
+
+name: Desktop Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Git tag to publish to (must exist, e.g. v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-web:
+    name: Build frontend web/dist (platform-agnostic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build frontend
+        run: cd web && npm ci && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 1
+
+  build-linux:
+    name: Linux x64 desktop build (tar.gz)
+    needs: build-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: node-pty native build environment
+        run: sudo apt-get update && sudo apt-get install -y build-essential python3
+      - name: Install desktop dependencies (node-pty compile)
+        run: cd build/pkg && npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: /tmp/release/web-dist
+      - name: Build Linux desktop build
+        # Staging / esbuild+pkg / node-pty fallback compile / tar.gz assembly all happen inside build/linux/build-linux.sh
+        run: bash build/linux/build-linux.sh /tmp/release/web-dist /tmp/release/mimic-refactorer-linux-x64.tar.gz
+      - name: Publish to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.tag }}" /tmp/release/mimic-refactorer-linux-x64.tar.gz --clobber --repo "${{ github.repository }}" \
+            || gh release create "${{ inputs.tag }}" /tmp/release/mimic-refactorer-linux-x64.tar.gz --draft --repo "${{ github.repository }}"
+
+  build-windows:
+    name: Windows x64 desktop build (exe + Inno Setup installer)
+    needs: build-web
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Inno Setup 6
+        run: choco install innosetup --no-progress -y
+      - name: Install desktop dependencies
+        shell: pwsh
+        run: cd build/pkg; npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: /tmp/release/web-dist
+      - name: Prepare staging directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path stage/appdata
+          Copy-Item server/src stage/server -Recurse
+          Copy-Item skills stage/appdata/skills -Recurse
+          Copy-Item agents stage/appdata/agents -Recurse
+          Copy-Item /tmp/release/web-dist stage/appdata/web-dist -Recurse
+          Copy-Item build/pkg/package.json stage/package.json
+      - name: esbuild + pkg (cross-platform shared step)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/windows/dist | Out-Null
+          node build/bundle.mjs `
+            --module-dir "$PWD\build\pkg\node_modules" `
+            --entry "$PWD\stage\server\launcher.js" `
+            --out-cjs "$PWD\stage\server.cjs" `
+            --target node22-win-x64 `
+            --output "$PWD\build\windows\dist\MimicRefactorer.exe"
+      - name: Assemble portable directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/windows/dist/node_modules
+          Copy-Item stage/appdata/skills   build/windows/dist/skills -Recurse
+          Copy-Item stage/appdata/agents   build/windows/dist/agents -Recurse
+          Copy-Item stage/appdata/web-dist build/windows/dist/web-dist -Recurse
+          Copy-Item build/pkg/node_modules/node-pty build/windows/dist/node_modules/node-pty -Recurse
+      - name: Generate window icon (icon.png for WebView2 window/taskbar)
+        shell: pwsh
+        run: node build/pkg/extract-icon.mjs build/windows/icon.ico build/windows/dist/icon.png
+      - name: Generate Inno Setup installer
+        shell: pwsh
+        run: |
+          Push-Location build/windows
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss | Out-Null
+          Pop-Location
+      - name: Publish to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.tag }}" build/windows/dist/MimicRefactorer.exe build/windows/dist/MimicRefactorer-Setup.exe --clobber --repo "${{ github.repository }}"
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "${{ inputs.tag }}" build/windows/dist/MimicRefactorer.exe build/windows/dist/MimicRefactorer-Setup.exe --draft --repo "${{ github.repository }}"
+          }

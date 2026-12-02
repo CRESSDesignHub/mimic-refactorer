@@ -1,0 +1,3948 @@
+:root {
+  --bg: #0f1115;
+  --bg-panel: #161a22;
+  --bg-hover: #1e2330;
+  --border: #262b38;
+  --text: #e6e8ee;
+  --text-muted: #8a91a3;
+  --accent: #4f8cff;
+  --accent-hover: #6ea1ff;
+  --success: #3fbf7f;
+  --warning: #f2b134;
+  --danger: #ff5c5c;
+  --code-bg: #0b0d12;
+  /* Scrollbar palette — override per theme so light mode doesn't get
+     a black thumb against a white track. */
+  --scrollbar-thumb: #3a4152;
+  --scrollbar-thumb-hover: #4a5266;
+  /* xterm terminal background: the ANSI colors from TUIs (Claude Code /
+     OpenCode) are tuned for a dark terminal; flipping it white along with
+     the app theme would kill TUI foreground contrast and break alt-screen
+     scroll/mouse events. Keep it dark (like VS Code); only the shell themes. */
+  --term-bg: #000000;
+}
+
+/* Light theme. Applied by setting `data-theme="light"` on <html>. The
+   palette mirrors the dark palette semantically but flips lightness so
+   panels/borders/text remain readable and preserve contrast against the
+   accent color. */
+:root[data-theme="light"] {
+  --bg: #f5f6f8;
+  --bg-panel: #ffffff;
+  --bg-hover: #eef1f6;
+  --border: #d5dae3;
+  --text: #1c2029;
+  --text-muted: #5b6373;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --code-bg: #f0f2f6;
+  --scrollbar-thumb: #c0c6d1;
+  --scrollbar-thumb-hover: #a5adbc;
+  /* The terminal stays dark under the light theme too; see the note at :root. */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Unified scrollbar palette, driven by theme variables so light mode
+   automatically flips to a light grey thumb. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 6px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+*::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button {
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+button.danger {
+  color: var(--danger);
+}
+button.retry {
+  color: var(--text);
+}
+button.retry:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+button.tiny {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+/* Match button.tiny so an inline <select class="tiny"> lines up visually
+   with adjacent tiny buttons (same padding / font-size / auto width). */
+select.tiny {
+  padding: 3px 22px 3px 8px;
+  font-size: 12px;
+  width: auto;
+  height: auto;
+  line-height: 1.4;
+}
+
+/* AI Agent custom dropdown (shows the brand SVG icon, compact height to match .tiny) */
+.agent-select {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+.agent-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 6px 0 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.agent-select-trigger:hover {
+  border-color: var(--accent);
+}
+.agent-select-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #fff;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.agent-select-label {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-select-caret {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.agent-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 100;
+  min-width: 170px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agent-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.agent-select-option:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+.agent-select-option.selected {
+  background: rgba(59, 130, 246, 0.18);
+}
+
+/* Custom right-click context menu inside the editable source editor.
+   Positioned with fixed left/top from clientX/clientY at open time. */
+.ctx-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 180px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctx-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ctx-menu-item:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+.ctx-menu-item:disabled {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+.ctx-menu-shortcut {
+  margin-left: 24px;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+.ctx-menu-item:disabled .ctx-menu-shortcut {
+  opacity: 0.7;
+}
+.ctx-menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 8px;
+}
+.ctx-menu-item.danger {
+  color: var(--danger);
+}
+.ctx-menu-item.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+/* Brand icon in the agent-settings page (references public/agents/<id>.svg) */
+.agent-settings-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #fff;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+input[type="text"],
+input[type="url"],
+textarea,
+select {
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  border-radius: 6px;
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+  min-height: 60px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+/* Inputs in the skill create/edit modal use the app's default (sans-serif)
+   font so the global monospace textarea doesn't make text awkward to read. */
+.skill-form-modal input[type="text"],
+.skill-form-modal textarea {
+  font-family: inherit;
+}
+
+.app {
+  --side-width: 480px;
+  display: grid;
+  grid-template-columns: 1fr 6px var(--side-width);
+  grid-template-rows: 48px 1fr;
+  grid-template-areas:
+    "header header header"
+    "main   resizer side";
+  height: 100vh;
+}
+.resizer {
+  grid-area: resizer;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 2;
+}
+/* Thin visible line centered inside the 6px hit area. Using ::after (no
+   negative offsets) keeps the hit area strictly inside the resizer column
+   so it never overlaps the main pane's scrollbar. The line is pinned to
+   integer pixels (no 50% centering) to avoid sub-pixel blur; on hover it
+   widens symmetrically around the same center (column center = 3px) and
+   turns black/white, matching the source-tree resizer. */
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.resizer:hover::after,
+.resizer.active::after {
+  left: 1px;
+  width: 4px;
+  background: #888;
+}
+:root[data-theme="dark"] .resizer:hover::after,
+:root[data-theme="dark"] .resizer.active::after {
+  background: #fff;
+}
+.app.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+.app.resizing * {
+  user-select: none !important;
+}
+
+/* Collapsed side: main pane takes the full width and the resizer/side
+   columns disappear. A small floating button on the right lets the user
+   bring the side pane back. */
+.app.shell-collapsed {
+  grid-template-columns: 1fr 0 0;
+}
+.app.shell-collapsed .resizer,
+.app.shell-collapsed .side {
+  display: none;
+}
+.shell-expand-btn {
+  position: fixed;
+  top: 60px;
+  right: 12px;
+  z-index: 50;
+  padding: 5px 12px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.shell-expand-btn::before {
+  content: "\2039 ";
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+.shell-expand-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+.header .title {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.header .title .title-icon {
+  /* Icon left of the title: the raw SVG is filled black, so it inherits the text color to fit dark/light themes. */
+  color: var(--text);
+  flex-shrink: 0;
+}
+.header .title small {
+  color: var(--text-muted);
+  margin-left: 1px;
+  font-weight: 400;
+  font-size: 13px;
+}
+.header .project-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.header .project-picker select {
+  min-width: 220px;
+}
+.header .project-picker label {
+  flex-shrink: 0;
+}
+button.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-muted);
+}
+button.icon-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+button.icon-btn svg {
+  display: block;
+}
+
+.main {
+  grid-area: main;
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* When the report tab is active the last card should fill remaining vertical
+   space so the embedded HTML report has as much room as possible. */
+.main .report-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+/* Same treatment for the review card so the JSON textarea / item list
+   reach the bottom of the viewport instead of stopping at 400px. */
+.main .review-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.report-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  /* Let the report's own <body> background show through (our template is
+     dark-themed). Falling back to a hard #fff makes it look like a big
+     white slab in the middle of a dark page. */
+  background: transparent;
+}
+.side {
+  grid-area: side;
+  border-left: 1px solid var(--border);
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+}
+.side .side-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.side .side-header > div:last-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.side .side-header > div:last-child > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.side .side-header > div:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side .side-header .status {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.side .terminal-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  background: var(--term-bg);
+  overflow: hidden;
+}
+.side .terminal-wrap .xterm,
+.side .terminal-wrap .xterm-viewport,
+.side .terminal-wrap .xterm-screen {
+  height: 100% !important;
+  width: 100% !important;
+}
+/* xterm.js layers a <canvas> (.xterm-screen) over the scrollable div
+   (.xterm-viewport). The canvas has a higher stacking context by default,
+   so mouse events on the viewport's native scrollbar get swallowed. Raise
+   the viewport above the canvas and give its scrollbar an explicit theme
+   variable so it is visible AND clickable in both light and dark modes. */
+.side .terminal-wrap .xterm-viewport {
+  z-index: 10;
+  /* xterm sets background-color from the theme on the viewport; keeping it
+     opaque would hide the canvas underneath now that we raised the z-index. */
+  background: transparent !important;
+  /* Always reserve space for the scrollbar. Using `auto` causes the
+     scrollbar to appear/disappear as content grows, which changes the
+     viewport width by ~12px. That in turn re-triggers fit() and a PTY
+     resize, and the TUI ends up in a feedback loop where some lines wrap
+     after just a few characters. */
+  overflow-y: scroll !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+}
+.side .terminal-wrap .xterm-viewport::-webkit-scrollbar {
+  width: 12px;
+}
+.side .terminal-wrap .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+.side .terminal-wrap .xterm-viewport::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-hover);
+  border-radius: 6px;
+}
+.side .terminal-wrap .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+.side .terminal-wrap .xterm-viewport::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+}
+.side .quick-input {
+  border-top: 1px solid var(--border);
+  padding: 8px;
+  display: flex;
+  gap: 6px;
+}
+.side .quick-input input {
+  flex: 1;
+}
+
+.card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.card h3 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  font-weight: 600;
+  /* Fixed min height for the card title bar so an h3 that embeds a button
+     (e.g. the download button on the "Report" tab) doesn't stretch the bar
+     and shift the content's top y-coordinate between tabs (visually "sunk
+     a bit"). 26px fits exactly one .tiny button (12px font + 3px vertical
+     padding + 1px border top/bottom); plain-text h3s align to it too. */
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+}
+.card .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.card .row label {
+  width: 90px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.tab {
+  padding: 6px 12px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  transition: color 0.15s, border-bottom-color 0.15s, background 0.15s;
+}
+.tab:hover:not(.active) {
+  color: var(--text);
+  border-bottom-color: var(--border);
+  background: var(--bg-hover);
+}
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- Skills manager (Settings > Skills) ---------- */
+.skill-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* A bundle reads as one framed panel: header + its skill cards. */
+.skill-group {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  padding: 12px;
+}
+.skill-group-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.skill-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.skill-group-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skill-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  /* Keep the same border-radius as .tiny primary buttons so the card's
+     corner doesn't look bigger than the buttons' and read as "ragged right edge". */
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+.skill-card:hover {
+  border-color: var(--bg-hover);
+}
+/* Orchestrator card of a bundle: highlight with the accent border. */
+.skill-card-primary {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--code-bg));
+}
+.skill-card-primary:hover {
+  border-color: var(--accent);
+}
+.pill-accent {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.skill-body {
+  flex: 1;
+  min-width: 0;
+}
+.skill-body .skill-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.skill-body .skill-title .pill {
+  font-size: 10px;
+  padding: 1px 6px;
+}
+.skill-body .skill-desc {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.skill-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Toggle switch used for skill enable/disable */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle .slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  transition: 0.15s;
+  border-radius: 999px;
+}
+.toggle .slider::before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  bottom: 2px;
+  background: var(--text-muted);
+  transition: 0.15s;
+  border-radius: 50%;
+}
+.toggle input:checked + .slider {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.toggle input:checked + .slider::before {
+  transform: translateX(14px);
+  background: #fff;
+}
+.toggle input:disabled + .slider {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Icon-only button (gear / trash) inside skill card actions */
+.icon-btn-plain {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: var(--text-muted);
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 0;
+}
+.icon-btn-plain:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+  border-color: transparent;
+}
+.icon-btn-plain:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Upload drop zone in the "Create Skill" modal */
+.dropzone {
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: var(--code-bg);
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone:hover,
+.dropzone.dragover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.dropzone .dz-icon {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+.dropzone .dz-title {
+  color: var(--text);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.dropzone .dz-desc {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 12px 0 4px;
+}
+.form-label .req {
+  color: var(--danger);
+  margin-right: 4px;
+}
+
+/* Skill create/edit modal: the instructions editor area (edit / markdown preview toggle). */
+.md-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 4px;
+}
+.md-editor-head .form-label {
+  margin: 0;
+}
+.md-preview {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+  word-break: break-word;
+}
+.md-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+/* markdown typography: headings / paragraphs / lists / code / blockquotes / tables / rules */
+.md-preview h1,
+.md-preview h2,
+.md-preview h3,
+.md-preview h4,
+.md-preview h5,
+.md-preview h6 {
+  margin: 14px 0 8px;
+  line-height: 1.35;
+}
+.md-preview h1 {
+  font-size: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.md-preview h2 {
+  font-size: 17px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.md-preview h3 {
+  font-size: 15px;
+}
+.md-preview h4,
+.md-preview h5,
+.md-preview h6 {
+  font-size: 14px;
+}
+.md-preview h1:first-child,
+.md-preview h2:first-child,
+.md-preview h3:first-child {
+  margin-top: 0;
+}
+.md-preview p {
+  margin: 8px 0;
+}
+.md-preview ul,
+.md-preview ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.md-preview li {
+  margin: 3px 0;
+}
+.md-preview a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.md-preview a:hover {
+  text-decoration: underline;
+}
+.md-preview code {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12.5px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.md-preview pre {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+}
+.md-preview pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.md-preview blockquote {
+  margin: 8px 0;
+  padding: 2px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+.md-preview table {
+  border-collapse: collapse;
+  margin: 10px 0;
+  width: 100%;
+  font-size: 12.5px;
+}
+.md-preview th,
+.md-preview td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+}
+.md-preview th {
+  background: var(--bg-hover);
+}
+.md-preview hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+
+/* Each tab body in the "Import Project" modal: a flex column filling the whole
+   modal-body; .import-actions uses margin-top:auto to pin the buttons bottom-left. */
+.import-tab-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.import-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+/* One-shot 360° spin animation for the "Refresh Project" button feedback.
+   Removing and re-adding the class via JS re-triggers it. */
+@keyframes srf-spin-once {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin-once {
+  animation: srf-spin-once 0.6s ease-in-out;
+  transform-origin: 50% 50%;
+}
+
+/* Fade-in plus a slight upward slide when the project list refreshes. Triggered
+   by swapping the key on the container to force a remount. */
+@keyframes srf-refresh-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.refresh-fade {
+  animation: srf-refresh-fade 0.35s ease-out;
+}
+.pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.pill.ok {
+  color: var(--success);
+  border-color: var(--success);
+}
+.pill.warn {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+.pill.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+/* Pipeline-status pills on the project list: match PipelineWorkbench colors. */
+.pill.completed {
+  color: var(--success);
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+}
+.pill.running {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.pill.paused {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+.pill.waiting-review {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+.pill.failed {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+/* Tag for new items introduced by the stage-3 delta analysis: orange bg, white text */
+.pill.delta {
+  color: #fff;
+  background: #f97316;
+  border-color: #f97316;
+}
+
+.project-list {
+  display: grid;
+  /* Cards span the full row width (auto-fit) with a 260px floor, so a wide
+     main pane no longer leaves a large empty band on the right. The column
+     count still changes smoothly when the side resizer is dragged. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  justify-content: start;
+}
+.project-item {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.project-item:hover {
+  border-color: var(--text);
+}
+.project-item.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text) inset;
+}
+.project-item .name {
+  font-weight: 600;
+  font-size: 14px;
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+/* Folder button next to the project name: opens the source browser. Small,
+   transparent, and muted like the head-row action buttons — never shows the
+   global button background/border. */
+.project-item .name .icon-btn.folder-btn {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+}
+.project-item .name .icon-btn.folder-btn:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+.project-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.project-item .row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin: -4px -4px 0 0;
+}
+.project-item .row-actions .icon-btn {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+}
+.project-item .row-actions .icon-btn:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+.project-item .row-actions .icon-btn.danger:hover:not(:disabled) {
+  color: #f87171;
+}
+/* Two labeled status rows (AI Agent session + pipeline) inside each project card:
+   muted label on the left, colored pill on the right. */
+.project-item .status-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.project-item .status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-item .status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+/* Wrap the bound agent brand SVG (16px chip from brandIconSrc) sized to match
+   the 12px status-label text so icon and label sit on one baseline. */
+.project-item .status-label .agent-chip {
+  display: inline-flex;
+  align-items: center;
+}
+.project-item .status-label .agent-settings-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+/* Pipeline-type icon before the status label (stateless vs heterogeneous twin). */
+.project-item .status-label .status-type-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+/* Status value on the right: a colored dot + small text (no pill border/background).
+   Dot inherits currentColor so one rule colors both. */
+.project-item .status-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.project-item .status-value .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+/* Session states + pipeline kinds (match PipelineWorkbench colors). */
+.project-item .status-value.ok,
+.project-item .status-value.completed {
+  color: var(--success);
+}
+.project-item .status-value.warn,
+.project-item .status-value.paused,
+.project-item .status-value.waiting-review {
+  color: var(--warning);
+}
+.project-item .status-value.running {
+  color: var(--accent);
+}
+.project-item .status-value.failed {
+  color: var(--danger);
+}
+.project-item .status-value.delta {
+  color: #f97316;
+}
+/* Per-stage progress dots inside the card: one dot per stage, colored by the
+   stage status to mirror the PipelineWorkbench rails — green=passed, red=
+   failed/blocked, blue=running/ready, orange=review/paused/skipped/rolling,
+   hollow=pending. */
+.project-item .progress-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.project-item .progress-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--text-muted);
+}
+.project-item .progress-dot.done {
+  background: var(--success);
+  border-color: var(--success);
+}
+.project-item .progress-dot.st-passed {
+  background: var(--success);
+  border-color: var(--success);
+}
+.project-item .progress-dot.st-failed {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.project-item .progress-dot.st-running {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.project-item .progress-dot.st-waiting {
+  background: var(--warning);
+  border-color: var(--warning);
+}
+/* Card footer meta row: relative modification time on the left, import-mode
+   badge (symlink vs copy) on the right, separated by a hairline. */
+.project-item-meta {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.project-item-meta .meta-time {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-item-meta .linked-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 220px);
+  gap: 8px;
+  justify-content: start;
+}
+.action-btn {
+  text-align: left;
+  padding: 10px 12px;
+  line-height: 1.4;
+}
+.action-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.action-btn .kbd {
+  display: block;
+  font-family: inherit;
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.json-editor {
+  width: 100%;
+  min-height: 400px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+/* Transformation editor: make it stretch to fill the review card so that
+   the raw-JSON textarea reaches the bottom of the page and the form view
+   scrolls naturally inside. */
+.tf-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tf-root > .tabs {
+  flex-shrink: 0;
+}
+.tf-raw {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tf-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 2px 2px 0;
+  margin-top: 10px;
+}
+.tf-meta-bar .tf-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tf-meta-bar .tf-meta-label {
+  color: var(--text-muted);
+}
+.tf-meta-bar .tf-meta-value {
+  color: var(--text);
+  font-weight: 600;
+}
+.tf-meta-bar select {
+  width: auto;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.tf-meta-bar .tf-meta-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.tf-root .item-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tf-item {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tf-item .header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tf-item .header-row .id {
+  color: var(--accent);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.tf-item .header-row .pill {
+  font-size: 11px;
+}
+.tf-item .where {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+}
+.tf-item .what {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.tf-item .meta {
+  margin-top: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.tf-item .meta select {
+  width: auto;
+  font-size: 12px;
+}
+.tf-field-name {
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+.tf-verdict-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.tf-note-row {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tf-note-row input[type="text"] {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.post-findings {
+  margin-top: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+.post-findings summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  outline: none;
+  user-select: none;
+}
+.post-findings[open] summary {
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.post-findings ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.post-findings li {
+  line-height: 1.5;
+}
+.post-findings .pf-round {
+  color: var(--text-muted);
+}
+.post-findings .pf-verdict {
+  font-weight: 600;
+}
+.post-findings .pf-reason {
+  color: var(--text-muted);
+}
+.verdict-legend {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.verdict-legend summary {
+  cursor: pointer;
+  color: var(--text);
+  outline: none;
+  font-weight: 500;
+}
+.verdict-legend ul {
+  margin: 4px 0 0 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.verdict-legend strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+.legend-section {
+  margin-top: 10px;
+}
+.legend-section:first-of-type {
+  margin-top: 8px;
+}
+.legend-title {
+  color: var(--text);
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.legend-note {
+  margin-top: 4px;
+  padding-left: 20px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.source-peek {
+  margin-top: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+.source-peek summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  outline: none;
+  user-select: none;
+}
+.source-peek[open] summary {
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.source-peek-msg {
+  color: var(--text-muted);
+  padding: 6px 0;
+}
+.source-peek-err {
+  color: var(--danger, #ff6b6b);
+}
+.source-peek-meta {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.source-peek-pre {
+  margin: 0;
+  padding: 6px 0;
+  background: transparent;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+/* highlight.js atom-one-dark sets background: #282c34 on .hljs; override
+   so the snippet blends with our own code panel background. */
+pre.source-peek-pre.hljs {
+  background: transparent;
+  padding: 6px 0;
+}
+.source-peek-pre .src-code {
+  /* Ensure hljs token colors win over our default color inheritance. */
+  color: inherit;
+}
+/* Auto-wrap over-wide source lines to avoid horizontal scrolling. */
+.source-peek-pre .src-line {
+  white-space: pre-wrap;
+}
+.source-peek-pre .src-code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.src-line {
+  display: flex;
+  white-space: pre;
+  padding: 0 4px;
+  border-left: 3px solid transparent;
+}
+.src-line.src-hi {
+  background: rgba(122, 162, 247, 0.12);
+  border-left-color: var(--accent);
+}
+.src-ln {
+  flex: 0 0 auto;
+  width: 46px;
+  text-align: right;
+  padding-right: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.src-code {
+  flex: 1 1 auto;
+  white-space: pre;
+}
+
+.empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 40px 0;
+}
+
+/* Modal (dialog) — used by the "import project" flow so the form doesn't
+   permanently take up space on the projects page. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.modal {
+  width: 100%;
+  max-width: 640px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  max-height: calc(100vh - 80px);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.modal-body {
+  padding: 20px 20px 22px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+/* Compact variant used for confirm-style dialogs (no fixed min-height,
+   narrower). Combine as class="modal confirm". */
+.modal.confirm {
+  max-width: 420px;
+  min-height: 0;
+}
+.modal.confirm .modal-body {
+  padding: 18px 20px 20px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+}
+.modal-footer {
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pw-report-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 8px;
+}
+.pw-report-label strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pw-icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--bg-input, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.pw-icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--accent, #4a80ff);
+  color: var(--accent, #4a80ff);
+}
+.pw-icon-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pw-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pw-icon-btn svg {
+  display: block;
+}
+.pw-icon-start:hover:not(:disabled) {
+  color: #4caf50;
+  border-color: #4caf50;
+}
+.pw-icon-pause:hover:not(:disabled) {
+  color: #f0a020;
+  border-color: #f0a020;
+}
+.pw-icon-stop:hover:not(:disabled) {
+  color: #e05252;
+  border-color: #e05252;
+}
+.pw-icon-reset:hover:not(:disabled) {
+  color: #e05252;
+  border-color: #e05252;
+}
+
+.pw-report-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3vh 2vw;
+  background: rgba(0, 0, 0, 0.65);
+}
+.pw-report-modal {
+  width: 96vw;
+  height: 94vh;
+  max-width: 96vw;
+  max-height: 94vh;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+.pw-report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 8px 14px 8px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pw-report-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 24px;
+  line-height: 1;
+}
+.pw-report-close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+.pw-report-iframe {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  border: 0;
+  background: #fff;
+}
+/* Loosen up the import form inside the modal so rows are not so cramped. */
+.modal-body .tabs {
+  margin-bottom: 18px;
+}
+.modal-body .row {
+  margin-bottom: 14px;
+}
+.modal-body .row label {
+  width: 84px;
+}
+.modal-body .row input {
+  padding: 8px 10px;
+}
+/* Make default-styled buttons (e.g. "Clear File") in modals like "Import Project"
+   match the height of sibling .primary / .danger buttons. .icon-btn / .icon-btn-plain
+   keep their compact size; the .tiny variant is overridden back to compact below. */
+.modal-body button:not(.icon-btn):not(.icon-btn-plain):not(.tiny) {
+  padding: 8px 14px;
+}
+.modal-body .primary,
+.modal-body .danger {
+  padding: 8px 14px;
+}
+/* In the settings modal .tiny must keep its compact size instead of being blown
+   up by the .modal-body .primary / .danger rules above (e.g. the `+ Create` on the
+   "Skills" tab). */
+.modal-body .tiny,
+.modal-body .primary.tiny,
+.modal-body .danger.tiny {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.modal-body .git-log {
+  margin-top: 14px;
+  /* In the Import Project modal let the log area swallow the space between the form
+     and buttons, so no big blank gap mid-modal and the buttons stay in view. */
+  flex: 1;
+  min-height: 120px;
+  max-height: none;
+}
+
+/* Style the native file input to match the other inputs in the app:
+   a bordered dark container with a small button inside on the left. */
+input[type="file"] {
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px 5px 5px;
+  width: 100%;
+  font-size: 12.5px;
+}
+input[type="file"]::file-selector-button {
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 4px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-right: 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+input[type="file"]::file-selector-button:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Wrapper allowing a "clear" button to sit next to the file input. */
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.file-clear {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  border-radius: 4px;
+}
+.file-clear:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  padding: 8px 14px;
+  border-radius: 6px;
+  /* Must be higher than .modal-backdrop (z-index: 200), otherwise toasts are hidden
+     while a modal is open — e.g. the "skill with the same name already exists" notice. */
+  z-index: 300;
+}
+.toast.err {
+  border-color: var(--danger);
+}
+.toast.warn {
+  border-color: #d19a00;
+}
+
+.git-log {
+  margin-top: 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  color: #cbd0dc;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ---------- Source browser (read-only file tree + viewer) ---------- */
+.main .source-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.src-browser {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--tree-width, 320px) minmax(0, 1fr);
+  overflow: hidden;
+  position: relative;
+}
+/* Drag handle straddling the tree pane's right edge, styled like the
+   agent-side resizer: a transparent 8px hit area with a thin line whose
+   LEFT edge is pinned to the pane boundary. Pinning to an integer pixel
+   (no 50% centering) keeps the line crisp and free of sub-pixel blur. */
+.src-tree-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--tree-width, 320px) - 3px);
+  width: 8px;
+  cursor: col-resize;
+  z-index: 6;
+  touch-action: none;
+}
+/* Single 1px divider line whose left edge is pinned to the pane boundary
+   (integer pixel, no 50% centering -> no sub-pixel blur). The left pane's
+   own border-right is removed so only ONE line draws here. On hover the
+   line darkens and widens symmetrically around the boundary (center stays
+   at the boundary + 0.5px, matching the 1px line's center). No width
+   transition, so the line never drifts or shimmers. */
+.src-tree-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.src-tree-resizer:hover::after,
+.src-tree-resizer.active::after {
+  left: 2px;
+  width: 3px;
+  background: #888;
+}
+:root[data-theme="dark"] .src-tree-resizer:hover::after,
+:root[data-theme="dark"] .src-tree-resizer.active::after {
+  background: #fff;
+}
+.src-browser-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+.src-browser-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.src-browser-title strong {
+  font-size: 14px;
+}
+.src-browser-sub {
+  color: var(--text-muted);
+  margin-left: 6px;
+  font-size: 12px;
+  word-break: break-all;
+}
+.src-browser-editable {
+  margin-left: 6px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 1px 8px;
+  border: 1px solid var(--warning);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  color: var(--warning);
+}
+.src-browser-editable:hover {
+  border-color: var(--warning);
+  color: var(--warning);
+  background: rgba(242, 177, 52, 0.08);
+}
+.src-browser-editable.on {
+  color: var(--success);
+  border-color: var(--success);
+}
+.src-git-summary {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.src-git-summary.muted {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.src-git-branch {
+  color: var(--text);
+}
+.src-git-track {
+  color: var(--warning);
+}
+.src-git-summary button {
+  margin-left: auto;
+}
+.src-tree {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 0;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12.5px;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 0;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--text);
+}
+.tree-row:hover {
+  background: var(--bg-hover);
+}
+.tree-row.selected {
+  background: rgba(79, 140, 255, 0.18);
+}
+.tree-caret {
+  width: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  text-align: center;
+}
+.tree-icon {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.tree-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 8px 0 2px;
+  padding: 2px 6px;
+  font-size: 12.5px;
+  font-family: inherit;
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+}
+/* Synthetic "new file / new dir" row appended inside a folder: no selection
+   pointer cursor, and a little right padding so the input doesn't touch the
+   container edge (.tree-row's default right padding is 0). */
+.tree-row-input {
+  cursor: default;
+  padding-right: 10px;
+}
+.tree-msg {
+  color: var(--text-muted);
+  padding: 2px 8px;
+  font-style: italic;
+  font-size: 12px;
+}
+.tree-msg.tree-err {
+  color: var(--danger);
+  font-style: normal;
+}
+.gs-badge {
+  flex-shrink: 0;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.gs-badge.gs-M {
+  color: #eab308;
+  background: rgba(234, 179, 8, 0.15);
+}
+.gs-badge.gs-A {
+  color: var(--success);
+  background: rgba(63, 191, 127, 0.15);
+}
+.gs-badge.gs-D {
+  color: var(--danger);
+  background: rgba(255, 92, 92, 0.15);
+}
+.gs-badge.gs-R {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.15);
+}
+.gs-badge.gs-U {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.2);
+}
+.gs-badge.gs-Q {
+  color: var(--text-muted);
+  background: rgba(138, 145, 163, 0.18);
+}
+
+.src-browser-right {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--code-bg);
+}
+.src-viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.src-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  background: var(--bg-panel);
+}
+.src-viewer-path {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Shrink but don't grow: the view-mode buttons ("内容/变更") must sit
+     right after the file name, not be pushed to the far right. */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.src-viewer-meta {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+/* Diff summary shown inside the toolbar (after the "变更" button) instead
+   of on top of the diff body. Reuses the +/− count colors. */
+.src-toolbar-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.src-viewer-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.src-viewer-wrap input {
+  width: auto;
+}
+.src-viewer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+/* ---------- Source editor (minimal edit mode) ---------- */
+.src-edit-status {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.src-edit-status.dirty {
+  color: var(--warning);
+  font-weight: 600;
+}
+.src-save-err {
+  border-bottom: 1px solid var(--border);
+}
+.src-editor {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.src-editor .cm-editor {
+  height: 100%;
+}
+.src-editor .cm-scroller {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.src-viewer-msg {
+  padding: 20px;
+  color: var(--text-muted);
+}
+.src-viewer-msg.src-viewer-err {
+  color: var(--danger);
+}
+pre.src-viewer-pre {
+  margin: 0;
+  padding: 8px 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+pre.src-viewer-pre.hljs {
+  background: transparent;
+}
+.src-viewer-pre .src-line {
+  display: flex;
+  white-space: pre;
+  padding: 0 4px;
+}
+.src-viewer-pre.wrap .src-line {
+  white-space: pre-wrap;
+}
+.src-viewer-pre.wrap .src-code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.src-viewer-pre .src-ln {
+  flex: 0 0 auto;
+  width: 52px;
+  text-align: right;
+  padding-right: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.src-viewer-pre .src-code {
+  flex: 1 1 auto;
+  white-space: pre;
+  color: inherit;
+}
+
+/* ---------- Diff view ---------- */
+.src-diff-count {
+  display: inline-flex;
+  align-items: center;
+}
+.src-diff-count.add {
+  color: var(--success);
+  font-weight: 600;
+}
+.src-diff-count.del {
+  color: var(--danger);
+  font-weight: 600;
+}
+.src-diff-status {
+  color: var(--text-muted);
+}
+pre.src-diff-pre {
+  padding: 8px 0;
+}
+.src-diff-line {
+  padding: 0;
+}
+.src-diff-line.src-diff-add {
+  background: rgba(63, 191, 127, 0.15);
+}
+.src-diff-line.src-diff-del {
+  background: rgba(255, 92, 92, 0.15);
+}
+.src-diff-line.src-diff-add .src-diff-marker {
+  color: var(--success);
+}
+.src-diff-line.src-diff-del .src-diff-marker {
+  color: var(--danger);
+}
+.src-diff-line .src-ln {
+  width: 40px;
+}
+.src-diff-line .src-diff-marker {
+  flex: 0 0 auto;
+  width: 18px;
+  text-align: center;
+  color: var(--text-muted);
+  user-select: none;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+/* Dark theme: source pane (view + editor, CodeMirror) and diff pane both
+   go truly black, so all code surfaces match. Light theme uses pure white. */
+:root[data-theme="dark"] .src-editor .cm-editor,
+:root[data-theme="dark"] .src-editor .cm-editor .cm-scroller,
+:root[data-theme="dark"] .src-editor .cm-editor .cm-content {
+  background-color: #000;
+}
+:root[data-theme="dark"] .src-editor .cm-editor .cm-gutters {
+  background-color: #000;
+  border-right-color: #2b3036;
+}
+:root[data-theme="dark"] .src-editor .cm-activeLine,
+:root[data-theme="dark"] .src-editor .cm-activeLineGutter {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+:root[data-theme="dark"] pre.src-diff-pre {
+  background-color: #000;
+}
+:root[data-theme="light"] pre.src-diff-pre {
+  background-color: #fff;
+}
+
+/* ---------- Git gutter (read-only CodeMirror view) ---------- */
+/* Thin color blocks painted left of the line numbers: green = added,
+   amber = modified, red = deleted. Same palette in both themes (GitHub
+   diff colors read well on white and black). */
+.src-editor .cm-git-gutter .cm-gutterElement {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+}
+.src-editor .cm-gitMark {
+  display: block;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 100%;
+  width: 3px;
+  cursor: pointer;
+}
+.src-editor .cm-gitMark:hover {
+  filter: brightness(1.25);
+}
+.src-editor .cm-git-add {
+  background: #1a7f37;
+}
+.src-editor .cm-git-del {
+  background: #cf222e;
+}
+.src-editor .cm-git-mod {
+  background: #bf8700;
+}
+:root[data-theme="dark"] .src-editor .cm-git-add {
+  background: #3fb950;
+}
+:root[data-theme="dark"] .src-editor .cm-git-del {
+  background: #f85149;
+}
+:root[data-theme="dark"] .src-editor .cm-git-mod {
+  background: #d29922;
+}
+
+/* Git change popup: VS Code style detail (removed/added lines) for a
+   clicked gutter block. Anchored above the clicked line by the JS popup
+   logic, flipped below when there is no room. */
+.src-editor .cm-git-popup {
+  position: absolute;
+  z-index: 40;
+  width: 50%; /* fixed: always exactly half the editor width */
+  min-width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  box-shadow: 0 4px 14px rgba(31, 35, 40, 0.25);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.src-editor .cm-git-popup-title {
+  padding: 6px 10px 6px 13px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.src-editor .cm-git-popup-body {
+  padding: 4px 0;
+}
+.src-editor .cm-git-popup-row {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  padding: 1px 10px 1px 0; /* numbers flush against the left edge */
+}
+.src-editor .cm-git-popup-nos {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  border-right: 1px solid var(--border);
+  padding-right: 10px;
+}
+.src-editor .cm-git-popup-no {
+  flex: 0 0 20px;
+  text-align: right; /* numbers hug the right edge of their cell */
+  color: var(--text-muted);
+  font-size: 11px;
+  user-select: none;
+}
+.src-editor .cm-git-popup-no + .cm-git-popup-no {
+  margin-left: 6px;
+}
+.src-editor .cm-git-popup-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 10px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.src-editor .cm-git-popup-del {
+  background: rgba(207, 34, 46, 0.12);
+  color: #82071e;
+}
+.src-editor .cm-git-popup-add {
+  background: rgba(26, 127, 55, 0.12);
+  color: #116329;
+}
+:root[data-theme="dark"] .src-editor .cm-git-popup {
+  background: #1c2128;
+  border-color: #30363d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+:root[data-theme="dark"] .src-editor .cm-git-popup-title {
+  border-bottom-color: #30363d;
+}
+:root[data-theme="dark"] .src-editor .cm-git-popup-del {
+  background: rgba(248, 81, 73, 0.15);
+  color: #ffa198;
+}
+:root[data-theme="dark"] .src-editor .cm-git-popup-add {
+  background: rgba(63, 185, 80, 0.15);
+  color: #56d364;
+}
+
+/* ---------- Pipeline workbench ---------- */
+.pw-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The stage detail panel fills to the bottom, so trim the main column's bottom
+   padding on the pipeline tab to keep the gap below it minimal. */
+.main:has(> .pw-root) {
+  padding-bottom: 8px;
+}
+
+/* The source browser card fills to the bottom as well — same treatment so the
+   editor reaches closer to the viewport edge on the source tab. */
+.main:has(> .card.source-card) {
+  padding-bottom: 8px;
+}
+
+.pw-hero {
+  background: linear-gradient(135deg, var(--bg-panel) 0%, var(--bg-hover) 100%);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.pw-hero-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.pw-hero-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pw-hero-item-project {
+  flex: 0 1 auto;
+  max-width: 320px;
+}
+.pw-hero-item-project .pw-hero-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pw-hero-item-auto {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.pw-hero-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.pw-hero-value {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.pw-type-select {
+  width: 95px;
+  height: 25px;
+  display: block;
+  flex-direction: column;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+}
+
+.pw-toggle {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.pw-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.pw-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--border);
+  border-radius: 18px;
+  transition: 0.2s;
+}
+
+.pw-toggle-slider::before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  bottom: 2px;
+  background-color: var(--text-muted);
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+.pw-toggle input:checked + .pw-toggle-slider {
+  background-color: var(--accent);
+}
+
+.pw-toggle input:checked + .pw-toggle-slider::before {
+  transform: translateX(14px);
+  background-color: #fff;
+}
+
+.pw-toggle input:disabled + .pw-toggle-slider {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pw-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pw-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-panel) 85%, transparent);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.pw-badge.pw-ready,
+.pw-stage-card.pw-ready .pw-badge {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.pw-badge.pw-running,
+.pw-stage-card.pw-running .pw-badge {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.pw-badge.pw-paused,
+.pw-stage-card.pw-paused .pw-badge,
+.pw-badge.pw-waiting,
+.pw-stage-card.pw-waiting .pw-badge,
+.pw-badge.pw-rolling,
+.pw-stage-card.pw-rolling .pw-badge,
+.pw-badge.pw-retrying,
+.pw-stage-card.pw-retrying .pw-badge,
+.pw-badge.pw-regressing,
+.pw-stage-card.pw-regressing .pw-badge {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+
+.pw-badge.pw-passed,
+.pw-stage-card.pw-passed .pw-badge {
+  color: var(--success);
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+}
+
+.pw-badge.pw-failed,
+.pw-stage-card.pw-failed .pw-badge,
+.pw-badge.pw-blocked,
+.pw-stage-card.pw-blocked .pw-badge {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.pw-badge.pw-skipped,
+.pw-stage-card.pw-skipped .pw-badge {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+
+.pw-rails {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  padding-bottom: 2px;
+  flex: 0 0 auto;
+  overflow-x: auto;
+}
+
+.pw-stage-card {
+  flex: 1 1 0;
+  min-width: 140px;
+  height: 100px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.pw-stage-card:hover {
+  border-color: var(--text);
+  background: var(--bg-hover);
+}
+
+.pw-stage-card.pw-selected {
+  border-color: var(--text);
+  background: var(--code-bg);
+}
+
+.pw-stage-card.pw-passed {
+  border-color: color-mix(in srgb, var(--success) 60%, var(--border));
+}
+
+.pw-stage-card.pw-running {
+  border-color: var(--accent);
+  animation: pw-running-pulse 2s ease-in-out infinite;
+}
+
+/* When a DIFFERENT stage's detail is open, quiet the running card's pulse so it
+   doesn't keep animating while attention is elsewhere. The running card keeps
+   pulsing when nothing is selected, or when it itself is the selected card. */
+.pw-rails:has(.pw-stage-card.pw-selected) .pw-stage-card.pw-running:not(.pw-selected) {
+  animation: none;
+}
+
+@keyframes pw-running-pulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent),
+      0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent),
+      0 0 14px 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-stage-card.pw-running {
+    animation: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent);
+  }
+}
+
+.pw-stage-card.pw-failed,
+.pw-stage-card.pw-blocked {
+  border-color: color-mix(in srgb, var(--danger) 70%, var(--border));
+}
+
+.pw-stage-card.pw-paused,
+.pw-stage-card.pw-waiting,
+.pw-stage-card.pw-retrying,
+.pw-stage-card.pw-rolling,
+.pw-stage-card.pw-regressing,
+.pw-stage-card.pw-skipped {
+  border-color: color-mix(in srgb, var(--warning) 65%, var(--border));
+}
+
+.pw-stage-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pw-stage-name {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.pw-stage-summary {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pw-stage-duration {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.pw-stage-actions {
+  margin-top: auto;
+  padding-top: 4px;
+  min-height: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pw-stage-run-btn {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 45%, var(--border));
+  background: transparent;
+}
+.pw-stage-run-btn:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.pw-rail-connector {
+  flex: 0 0 18px;
+  position: relative;
+  align-self: stretch;
+}
+
+.pw-rail-connector::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--border);
+}
+
+.pw-rail-connector::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--text-muted);
+  border-right: 2px solid var(--text-muted);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.pw-detail {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pw-detail-title {
+  margin: 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.pw-detail-body {
+  padding-top: 10px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.pw-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.pw-metric {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pw-metric-value {
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pw-metric-value.pw-risk-high,
+.pw-metric-value.pw-failed {
+  color: var(--danger);
+}
+
+.pw-metric-value.pw-risk-med {
+  color: var(--warning);
+}
+
+.pw-metric-value.pw-risk-low,
+.pw-metric-value.pw-passed {
+  color: var(--success);
+}
+
+/* Orange +N suffix for "introduced by refactor" (delta) in the top stats */
+.pw-metric-delta {
+  color: #f97316;
+}
+
+/* Stateless score color scale (matches the HTML report score card: green/blue/yellow/red) */
+.pw-score-excellent { color: var(--success); }
+.pw-score-good { color: var(--accent); }
+.pw-score-warning { color: var(--warning); }
+.pw-score-danger { color: var(--danger); }
+.pw-score-arrow { color: var(--text-muted); }
+
+.pw-metric-label {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pw-metric-report {
+  justify-content: space-between;
+  border-left: 3px solid var(--accent);
+}
+.pw-metric-report .pw-metric-value {
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pw-metric-report-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.pw-metric-report-actions .tiny {
+  white-space: nowrap;
+}
+
+.pw-detail-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.pw-artifact-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pw-artifact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--code-bg, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  flex-wrap: wrap;
+}
+.pw-artifact-row .pw-artifact-name {
+  min-width: 72px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pw-artifact-row .pw-artifact-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-artifact-row button {
+  flex: 0 0 auto;
+}
+
+.pw-log-pre {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  background: var(--code-bg, rgba(255, 255, 255, 0.03));
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pw-dimension-tag,
+.pw-change-file {
+  display: inline-block;
+  margin-left: 5px;
+  margin-bottom: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 11px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+.pw-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pw-file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Testgen detail views ---------- */
+
+.pw-testgen-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pw-mono {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+/* Tabs */
+.pw-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pw-tab {
+  position: relative;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(1px);
+}
+.pw-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+.pw-tab.pw-tab-active {
+  background: var(--code-bg);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+.pw-tab.pw-tab-empty {
+  opacity: 0.7;
+}
+.pw-tab-badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--warning) 20%, transparent);
+  color: var(--warning);
+  font-size: 10px;
+}
+.pw-tab-count {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+}
+.pw-tab-panel {
+  padding-top: 10px;
+}
+
+/* KV grid — project / test metadata display */
+.pw-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px 12px;
+  padding: 10px 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.pw-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pw-kv.pw-kv-wide {
+  grid-column: 1 / -1;
+}
+.pw-kv-k {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.pw-kv-v {
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Section */
+.pw-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pw-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pw-section-sub {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 11px;
+}
+
+/* Search / filter input */
+.pw-search {
+  flex: 1 1 200px;
+  max-width: 320px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.pw-search:focus {
+  border-color: var(--accent);
+}
+
+/* Dimension cards */
+.pw-dim-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+.pw-dim-item {
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pw-dim-item:hover {
+  border-color: var(--accent);
+}
+.pw-dim-item.pw-dim-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--code-bg));
+}
+.pw-dim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.pw-dim-name {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-dim-count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: var(--accent);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.pw-dim-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Table */
+.pw-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.pw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.pw-table thead th {
+  background: var(--code-bg);
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.pw-table tbody td {
+  padding: 6px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  color: var(--text);
+  vertical-align: top;
+}
+.pw-table td.pw-desc-cell {
+  position: relative;
+  width: 100%;
+}
+.pw-desc-text {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 6px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.pw-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.pw-table tbody tr.pw-row-failed {
+  background: color-mix(in srgb, var(--danger) 6%, transparent);
+}
+.pw-cell-file {
+  font-size: 11px;
+}
+.pw-cell-fn {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-left: 5px;
+}
+.pw-row-toggle {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+.pw-row-toggle:hover {
+  color: var(--text);
+}
+.pw-row-detail {
+  background: var(--code-bg);
+  padding: 8px 12px !important;
+}
+.pw-io-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 4px 0 2px;
+}
+.pw-io-pre {
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--bg, #1e2129);
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  border-radius: 4px;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Chip */
+.pw-chip {
+  display: inline-block;
+  margin: 1px 3px 1px 0;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.pw-chip-dim {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.pw-chip-item {
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+}
+.pw-chip-verdict {
+  color: var(--text);
+  background: color-mix(in srgb, var(--warning) 15%, var(--code-bg));
+}
+.pw-chip-add {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+  background: color-mix(in srgb, var(--success) 12%, var(--code-bg));
+}
+.pw-chip-del {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  background: color-mix(in srgb, var(--danger) 12%, var(--code-bg));
+}
+.pw-chip-mod {
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+  background: color-mix(in srgb, var(--warning) 12%, var(--code-bg));
+}
+.pw-chip-null {
+  color: var(--text-muted);
+}
+
+/* Item → case map */
+.pw-item-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 6px;
+}
+.pw-item-map-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--code-bg);
+}
+.pw-arrow {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.pw-item-map-cases {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Status bar (baseline result distribution) */
+.pw-status-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+}
+.pw-status-seg {
+  height: 100%;
+  transition: opacity 0.15s;
+}
+.pw-status-seg:hover {
+  opacity: 0.8;
+}
+.pw-sb-passed { background: var(--success); }
+.pw-sb-failed { background: var(--danger); }
+.pw-sb-skipped { background: var(--text-muted); }
+.pw-sb-pending { background: var(--accent); }
+.pw-sb-blocked { background: var(--warning); }
+
+.pw-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pw-status-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.pw-status-legend-item:not(:disabled):hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.pw-status-legend-item.pw-slg-active {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.pw-status-legend-item.pw-slg-empty {
+  opacity: 0.4;
+  cursor: default;
+}
+.pw-status-legend-count {
+  color: var(--text);
+  font-weight: 600;
+}
+.pw-sb-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pw-sb-dot-passed { background: var(--success); }
+.pw-sb-dot-failed { background: var(--danger); }
+.pw-sb-dot-skipped { background: var(--text-muted); }
+.pw-sb-dot-blocked { background: var(--warning); }
+
+/* Coverage bars */
+.pw-cov-overall {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+.pw-cov-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 80px;
+}
+.pw-cov-bar-wrap {
+  flex: 1 1 auto;
+  height: 8px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pw-cov-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--danger), var(--warning), var(--success));
+  border-radius: 999px;
+  transition: width 0.2s;
+}
+/* Solid progress bar (stage-3 overall progress): green = done (incl. skipped), the rest stays as track */
+.pw-cov-bar-solid {
+  background: var(--success);
+}
+.pw-cov-pct {
+  min-width: 48px;
+  text-align: right;
+  font-size: 12px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  color: var(--text);
+}
+.pw-cov-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 2px;
+}
+.pw-cov-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+.pw-cov-file-name {
+  flex: 0 0 40%;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+/* Failure detail */
+.pw-fail-reason {
+  color: var(--danger);
+  font-size: 11px;
+  line-height: 1.4;
+  max-width: 480px;
+  word-break: break-word;
+}
+.pw-fingerprint-tag {
+  margin-top: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 10px;
+  display: inline-block;
+  cursor: help;
+}
+
+/* Failure fingerprint list */
+.pw-fp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pw-fp-item {
+  padding: 8px 12px;
+  border-left: 3px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 6%, var(--code-bg));
+  border-radius: 0 6px 6px 0;
+}
+.pw-fp-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.pw-fp-reason {
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.pw-fp-hash {
+  font-size: 10px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.pw-fp-rec {
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+/* Log viewer */
+.pw-log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.pw-log-filter {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.pw-log-filter.pw-lf-on { opacity: 1; }
+.pw-log-filter-INFO.pw-lf-on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.pw-log-filter-WARN.pw-lf-on { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 50%, var(--border)); }
+.pw-log-filter-ERROR.pw-lf-on { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); }
+.pw-log-filter-count {
+  margin-left: 4px;
+  color: var(--text);
+  font-weight: 600;
+}
+.pw-log-viewer {
+  padding: 8px 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.pw-log-line {
+  display: flex;
+  gap: 8px;
+  padding: 1px 2px;
+  border-radius: 2px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pw-log-line:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.pw-log-line-WARN { background: color-mix(in srgb, var(--warning) 6%, transparent); }
+.pw-log-line-ERROR { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.pw-log-ts {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+.pw-log-level {
+  flex: 0 0 auto;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.pw-log-level-INFO { color: var(--accent); }
+.pw-log-level-WARN { color: var(--warning); }
+.pw-log-level-ERROR { color: var(--danger); }
+.pw-log-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pw-review-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pw-review-editor {
+  min-height: 280px;
+}
+
+.pw-review-editor .tf-root {
+  min-height: 280px;
+}
+
+.pw-review-editor .item-list {
+  overflow: visible;
+}
+
+.pw-timeline {
+  position: relative;
+  padding-left: 20px;
+}
+
+.pw-timeline::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--border);
+}
+
+.pw-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.pw-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.pw-timeline-dot {
+  position: absolute;
+  left: -18px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  z-index: 1;
+}
+
+.pw-timeline-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+  padding: 9px 11px;
+}
+
+.pw-timeline-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pw-timeline-title {
+  font-weight: 600;
+}
+
+.pw-timeline-time {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.pw-timeline-error {
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.pw-timeline-summary,
+.pw-timeline-changes {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Test command in a round record: ellipsis when too wide, full text on hover */
+.pw-timeline-cmd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.pw-fingerprints {
+  margin-top: 8px;
+}
+
+.pw-fingerprint-item {
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.pw-fingerprint-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pw-fingerprint-name {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.pw-fingerprint-err,
+.pw-fingerprint-msg {
+  margin-top: 5px;
+  color: var(--danger);
+  font-size: 11.5px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pw-fingerprint-msg {
+  color: var(--text-muted);
+}
+
+.pw-retry-note {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-left: 3px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 8%, var(--code-bg));
+  color: var(--text-muted);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pw-empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 32px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+
+.pw-empty.pw-err {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--border));
+}
+
+@media (max-width: 1180px) {
+  .pw-rails {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pw-stage-card {
+    flex: 1 1 180px;
+    min-width: 180px;
+  }
+
+  .pw-rail-connector {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .pw-hero {
+    align-items: flex-start;
+  }
+
+  .pw-hero-row {
+    gap: 14px;
+    width: 100%;
+  }
+
+  .pw-hero-item {
+    flex: 1 1 120px;
+  }
+
+  .pw-hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .pw-stage-card {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .pw-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Auth gate (shared-token login for remote deployments) ---------- */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--text);
+}
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 26px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+.auth-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.auth-hint {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.auth-input {
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  outline: none;
+}
+.auth-input:focus {
+  border-color: var(--accent);
+}
+.auth-error {
+  font-size: 12.5px;
+  color: var(--danger);
+}

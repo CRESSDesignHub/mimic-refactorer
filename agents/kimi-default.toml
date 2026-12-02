@@ -1,0 +1,50 @@
+default_model = "kimi-model"
+default_permission_mode = "auto"
+default_plan_mode = false
+merge_all_available_skills = true
+telemetry = false
+extra_skill_dirs = ["__SKILLS_DIR__"]
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Read"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Glob"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Grep"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Write"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Edit"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "MultiEdit"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Bash"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "Task"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "TodoWrite"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "WebFetch"
+
+[[permission.rules]]
+decision = "allow"
+pattern = "WebSearch"

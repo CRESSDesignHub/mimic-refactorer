@@ -1,0 +1,24 @@
+node_modules
+dist
+workspace
+__pycache__
+*.log
+.DS_Store
+.vscode
+.local-config.json
+.env
+deploy/service.env
+bin
+.pipelines
+.trae
+.vscode
+.scannerwork
+docs/*.drawio
+docs/design-*.md
+docs/*.docx
+CLAUDE.md
+AGENTS.md
+
+# Desktop packaging temp/output directories (stage under windows/linux is a staging area; dist is already globally ignored at the top)
+build/windows/stage
+build/linux/stage

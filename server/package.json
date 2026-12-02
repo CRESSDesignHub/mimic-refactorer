@@ -1,0 +1,31 @@
+{
+  "name": "mimic-refactorer-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend server for Mimic Refactorer (Express + node-pty agent CLI sessions)",
+  "license": "MIT",
+  "author": "guoxiaochen <guoxiaochen@pmlabs.com.cn>",
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.14",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "node-pty": "^1.0.0",
+    "simple-git": "^3.25.0",
+    "ws": "^8.17.0"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/claude-code": "latest",
+    "@moonshot-ai/kimi-code": "latest",
+    "@qwen-code/qwen-code": "latest",
+    "opencode-ai": "^1.19.3"
+  }
+}

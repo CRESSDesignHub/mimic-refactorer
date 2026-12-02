@@ -1,0 +1,51 @@
+# Mimic Refactorer production deployment (single container: backend serves the frontend build).
+#
+# Start: docker compose up -d --build
+# Access: http://<host>:8080
+#
+# Notes:
+# - The frontend web/dist is served directly by the backend (Express); /api and /ws share the same
+#   origin and port, so no nginx reverse proxy and no CORS configuration are needed.
+# - Model credentials are recommended to be passed via environment variables (ANTHROPIC_* / OPENAI_*),
+#   see the environment section below; settings written from the "Settings" page (.local-config.json)
+#   are persisted under /data/.pipelines (same directory as PIPELINE_STATE_ROOT) and survive recreation.
+# - SECURITY: this service drives real shell sessions and file operations on the host. Whenever the
+#   port is reachable from outside localhost you MUST set AUTH_TOKEN (via the host environment or a
+#   .env file). HOST is pinned to 0.0.0.0 below for Docker port forwarding, so starting with an
+#   empty AUTH_TOKEN fails fast instead of running unauthenticated.
+# - workspace/ (imported projects) and .pipelines/ (pipeline state) are persisted in the /data directory
+#   of the named volume app-data (matching WORKSPACE_ROOT / PIPELINE_STATE_ROOT inside the image).
+# - If you need to import a "local directory" inside the container, the path is an absolute path within
+#   the container; Git clone / ZIP upload are usually the two recommended import methods.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PORT: "5174"
+      # Bind all container interfaces so the ports mapping works; combined with the auth check
+      # this makes an empty AUTH_TOKEN fail at startup rather than expose an unauthenticated service.
+      HOST: "0.0.0.0"
+      WORKSPACE_ROOT: /data/workspace
+      PIPELINE_STATE_ROOT: /data/.pipelines
+      # Shared access token for remote deployments: REQUIRED (the container refuses to start
+      # on 0.0.0.0 without it).
+      AUTH_TOKEN: ${AUTH_TOKEN:-}
+      # Model credentials: passed through from the host environment / .env (leave empty and the backend disables the corresponding Agent when unconfigured)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      # override as needed: CLAUDE_CMD / OPENCODE_CMD / QWEN_CMD / KIMI_CMD / DEFAULT_AGENT, etc.
+    ports:
+      - "${PORT:-8080}:5174"
+    volumes:
+      - app-data:/data
+    restart: unless-stopped
+
+volumes:
+  app-data:

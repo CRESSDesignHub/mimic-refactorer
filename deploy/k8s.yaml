@@ -1,0 +1,154 @@
+# Mimic Refactorer -- single-file Kubernetes deployment.
+#
+# Prerequisites: first build the single-container image (root Dockerfile) and push it to your registry:
+#   docker build -t <registry>/mimic-refactorer:<tag> .
+#   docker push <registry>/mimic-refactorer:<tag>
+# Then:
+#   kubectl apply -f deploy/k8s.yaml
+#
+# Important conventions:
+# - The app keeps state on local disk (projects imported under workspace/ + pipeline state under .pipelines/),
+#   so it can only run as a single replica; the Deployment therefore pins replicas: 1 and uses the Recreate
+#   upgrade strategy to avoid old and new replicas writing to the same disk at the same time during a rolling update.
+# - The image already bundles 4 AI Agent CLIs (claude/opencode/qwen/kimi), which makes it large to pull;
+#   it is recommended to push to a private registry before deploying.
+# - SECURITY: the API drives real shell sessions and host file operations. Any non-localhost exposure
+#   MUST set AUTH_TOKEN (injected from a Secret below), otherwise the deployment is effectively
+#   unauthenticated remote code execution. Create it with:
+#     kubectl create secret generic mimic-refactorer-secret --from-literal=auth-token='<strong-token>'
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mimic-refactorer-data
+spec:
+  accessModes:
+    - ReadWriteOnce          # single replica reads/writes on one node only; change to ReadWriteMany for multi-node sharing
+  resources:
+    requests:
+      storage: 20Gi          # workspace holds imported projects; increase as needed; to resize, change this then delete the old PVC and recreate
+  # storageClassName: ""     # leave empty to use the cluster default StorageClass; specify per cloud provider / local PV as needed
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mimic-refactorer
+  labels:
+    app: mimic-refactorer
+spec:
+  replicas: 1                # must be 1 (local-disk state, no multiple replicas)
+  strategy:
+    type: Recreate           # stop the old pod before starting the new one to avoid two replicas writing to disk at once
+  selector:
+    matchLabels:
+      app: mimic-refactorer
+  template:
+    metadata:
+      labels:
+        app: mimic-refactorer
+    spec:
+      containers:
+        - name: app
+          image: <registry>/mimic-refactorer:<tag>   # replace with your image address
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5174
+          env:
+            - name: PORT
+              value: "5174"
+            # Bind all Pod interfaces so the Service/kube-probe can reach the container.
+            - name: HOST
+              value: "0.0.0.0"
+            - name: WORKSPACE_ROOT
+              value: /data/workspace
+            - name: PIPELINE_STATE_ROOT
+              value: /data/.pipelines
+            # Shared access token: REQUIRED when the Service/Ingress is reachable beyond localhost.
+            # kubectl create secret generic mimic-refactorer-secret --from-literal=auth-token='<strong-token>'
+            - name: AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mimic-refactorer-secret
+                  key: auth-token
+            # Model credentials: recommended to inject from a Secret (remove the real values from the data fields, then kubectl create secret)
+            # kubectl create secret generic mimic-refactorer \
+            #   --from-literal=anthropic-api-key=... --from-literal=anthropic-base-url=...
+            # then use valueFrom.secretKeyRef here
+            - name: ANTHROPIC_API_KEY
+              value: ""
+            - name: ANTHROPIC_BASE_URL
+              value: ""
+            - name: ANTHROPIC_MODEL
+              value: ""
+            - name: OPENAI_API_KEY
+              value: ""
+            - name: OPENAI_BASE_URL
+              value: ""
+            - name: OPENAI_MODEL
+              value: ""
+            # override as needed: CLAUDE_CMD / OPENCODE_CMD / QWEN_CMD / KIMI_CMD / DEFAULT_AGENT
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi          # AI CLIs are memory-heavy processes; tune as needed
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mimic-refactorer-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mimic-refactorer
+  labels:
+    app: mimic-refactorer
+spec:
+  selector:
+    app: mimic-refactorer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5174
+  # during testing you can simply port-forward: kubectl port-forward svc/mimic-refactorer 8080:80
+---
+# External entry point (enable when an Ingress Controller is present, e.g. ingress-nginx / k3s built-in traefik).
+# Includes the annotations needed for SSE (/api event stream) and WebSocket (/ws terminal); replace host with your domain.
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: mimic-refactorer
+#   annotations:
+#     nginx.ingress.kubernetes.io/proxy-buffering: "off"        # SSE real-time push
+#     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+#     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+# spec:
+#   ingressClassName: nginx
+#   rules:
+#     - host: refactor.example.com
+#       http:
+#         paths:
+#           - path: /
+#             pathType: Prefix
+#             backend:
+#               service:
+#                 name: mimic-refactorer
+#                 port:
+#                   name: http
